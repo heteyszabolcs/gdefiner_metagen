@@ -1,0 +1,65 @@
+"subset","metric","test","term","n","effect","p","p_adj_BH"
+"T0","weighted","PERMANOVA","sex",173,0.0104584836709455,0.0754,0.4045
+"T0","weighted","PERMANOVA","toxicity",173,0.00834120413531216,0.1618,0.4045
+"T0","weighted","PERMANOVA_adjusted","sex",173,0.0100418069319088,0.0854,0.2428
+"T0","weighted","PERMANOVA_adjusted","toxicity",173,0.00792452739627505,0.1821,0.2428
+"T0","weighted","PERMANOVA_interaction","sex:toxicity",173,0.00571322479968128,0.4188,0.4487
+"T0","weighted","betadisper","sex",173,2.97814277513949,0.0901,0.3885
+"T0","weighted","betadisper","toxicity",173,1.73067728442496,0.1858,0.41805
+"T0","weighted","betadisper","group",173,1.65985697159135,0.183,0.41805
+"T0","weighted","betadisper_pairwise","Men_no-Men_yes",173,NA,0.1343,0.48348
+"T0","weighted","betadisper_pairwise","Men_no-Women_no",173,NA,0.131,0.48348
+"T0","weighted","betadisper_pairwise","Men_no-Women_yes",173,NA,0.012,0.216
+"T0","weighted","betadisper_pairwise","Men_yes-Women_no",173,NA,0.8211,0.895
+"T0","weighted","betadisper_pairwise","Men_yes-Women_yes",173,NA,0.381,0.628363636363636
+"T0","weighted","betadisper_pairwise","Women_no-Women_yes",173,NA,0.6823,0.877242857142857
+"T0","weighted","PERMANOVA_pairwise","Men_no vs Men_yes",96,0.0112481230792516,0.3579,0.43452
+"T0","weighted","PERMANOVA_pairwise","Men_no vs Women_no",57,0.0296151618343392,0.0978,0.43452
+"T0","weighted","PERMANOVA_pairwise","Men_no vs Women_yes",88,0.0254987565248897,0.032,0.384
+"T0","weighted","PERMANOVA_pairwise","Men_yes vs Women_no",85,0.0137285274271477,0.3109,0.43452
+"T0","weighted","PERMANOVA_pairwise","Men_yes vs Women_yes",116,0.0101645636602859,0.2843,0.43452
+"T0","weighted","PERMANOVA_pairwise","Women_no vs Women_yes",77,0.0164422298688253,0.236,0.43452
+"T0","unweighted","PERMANOVA","sex",173,0.00680730172221395,0.2572,0.413428571428571
+"T0","unweighted","PERMANOVA","toxicity",173,0.00813285135629178,0.127,0.4045
+"T0","unweighted","PERMANOVA_adjusted","sex",173,0.00675324565995924,0.2664,0.2664
+"T0","unweighted","PERMANOVA_adjusted","toxicity",173,0.00807879529403555,0.1277,0.2428
+"T0","unweighted","PERMANOVA_interaction","sex:toxicity",173,0.00566843857124716,0.4487,0.4487
+"T0","unweighted","betadisper","sex",173,0.238526988510003,0.6317,0.812185714285714
+"T0","unweighted","betadisper","toxicity",173,2.83895171952052,0.0972,0.3885
+"T0","unweighted","betadisper","group",173,1.11104694191171,0.3414,0.638345454545455
+"T0","unweighted","betadisper_pairwise","Men_no-Men_yes",173,NA,0.1962,0.504514285714286
+"T0","unweighted","betadisper_pairwise","Men_no-Women_no",173,NA,0.8825,0.895
+"T0","unweighted","betadisper_pairwise","Men_no-Women_yes",173,NA,0.1719,0.504514285714286
+"T0","unweighted","betadisper_pairwise","Men_yes-Women_no",173,NA,0.2661,0.5322
+"T0","unweighted","betadisper_pairwise","Men_yes-Women_yes",173,NA,0.6076,0.841292307692308
+"T0","unweighted","betadisper_pairwise","Women_no-Women_yes",173,NA,0.2466,0.5322
+"T0","unweighted","PERMANOVA_pairwise","Men_no vs Men_yes",96,0.0150872782285283,0.1101,0.43452
+"T0","unweighted","PERMANOVA_pairwise","Men_no vs Women_no",57,0.0174624363727078,0.4683,0.4937
+"T0","unweighted","PERMANOVA_pairwise","Men_no vs Women_yes",88,0.015115773317226,0.1571,0.43452
+"T0","unweighted","PERMANOVA_pairwise","Men_yes vs Women_no",85,0.0126010498465497,0.3621,0.43452
+"T0","unweighted","PERMANOVA_pairwise","Men_yes vs Women_yes",116,0.0105455860630667,0.2262,0.43452
+"T0","unweighted","PERMANOVA_pairwise","Women_no vs Women_yes",77,0.012446424447044,0.4937,0.4937
+"T2","weighted","PERMANOVA","sex",40,0.0178994797716448,0.7655,0.7655
+"T2","weighted","betadisper","sex",40,0.0255723073966828,0.9005,0.9005
+"T2","weighted","betadisper","group",40,0.0255723073966828,0.8947,0.9005
+"T2","weighted","betadisper_pairwise","Men_yes-Women_yes",40,NA,0.895,0.895
+"T2","unweighted","PERMANOVA","sex",40,0.0219945764524638,0.6016,0.668444444444445
+"T2","unweighted","betadisper","sex",40,2.81708044792389,0.1024,0.3885
+"T2","unweighted","betadisper","group",40,2.81708044792389,0.1044,0.3885
+"T2","unweighted","betadisper_pairwise","Men_yes-Women_yes",40,NA,0.1056,0.48348
+"T0_tox","weighted","PERMANOVA","sex",116,0.0101645636602859,0.2894,0.413428571428571
+"T0_tox","weighted","betadisper","sex",116,0.772256239786056,0.3901,0.638345454545455
+"T0_tox","weighted","betadisper","group",116,0.772256239786056,0.3861,0.638345454545455
+"T0_tox","weighted","betadisper_pairwise","Men_yes-Women_yes",116,NA,0.384,0.628363636363636
+"T0_tox","unweighted","PERMANOVA","sex",116,0.0105455860630667,0.2195,0.413428571428571
+"T0_tox","unweighted","betadisper","sex",116,0.262574036705641,0.6196,0.812185714285714
+"T0_tox","unweighted","betadisper","group",116,0.262574036705641,0.6041,0.812185714285714
+"T0_tox","unweighted","betadisper_pairwise","Men_yes-Women_yes",116,NA,0.6045,0.841292307692308
+"T0_noTox","weighted","PERMANOVA","sex",57,0.0296151618343392,0.0961,0.4045
+"T0_noTox","weighted","betadisper","sex",57,2.4223976755481,0.1295,0.3885
+"T0_noTox","weighted","betadisper","group",57,2.4223976755481,0.1224,0.3885
+"T0_noTox","weighted","betadisper_pairwise","Men_no-Women_no",57,NA,0.1247,0.48348
+"T0_noTox","unweighted","PERMANOVA","sex",57,0.0174624363727078,0.463,0.57875
+"T0_noTox","unweighted","betadisper","sex",57,0.0224945679394388,0.8814,0.9005
+"T0_noTox","unweighted","betadisper","group",57,0.0224945679394388,0.8892,0.9005
+"T0_noTox","unweighted","betadisper_pairwise","Men_no-Women_no",57,NA,0.8901,0.895

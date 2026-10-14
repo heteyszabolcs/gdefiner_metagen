@@ -1,0 +1,331 @@
+library("data.table")
+library("tidyverse")
+library("glue")
+library("ggpubr")
+
+# MetaPhlan4 output
+make_phylum_col = function(metaphlan_out) {
+  df = metaphlan_out %>%
+    rename(clade = "#clade_name") %>%
+    separate(
+      clade,
+      into = c("kingdom", "phylum_section", "rest"),
+      sep = "\\|p__",
+      extra = "merge"
+    ) %>%
+    separate(
+      phylum_section,
+      into = c("phylum", "remainder"),
+      sep = "\\|c__",
+      extra = "merge"
+    ) %>%
+    select(-kingdom, -rest, -remainder) %>%
+    select(phylum, relative_abundance) %>% 
+    drop_na()
+  
+  return(df)
+}
+
+make_species_col <- function(metaphlan_out) {
+  df <- metaphlan_out %>%
+    rename(clade = "#clade_name") %>%
+    
+    # Split at |s__
+    separate(
+      clade,
+      into = c("all_before_species", "species_section"),
+      sep = "\\|s__",
+      extra = "merge",
+      fill = "right"
+    ) %>%
+    
+    # Only keep true species-level annotations
+    mutate(
+      species = ifelse(is.na(species_section), NA, species_section),
+      
+      # Remove |t__* strain suffix if present
+      species = sub("\\|t__.*$", "", species)
+    ) %>%
+    
+    select(species, relative_abundance) %>%
+    
+    # Drop higher taxa
+    drop_na(species) %>% 
+    distinct_all()
+    
+  
+  return(df)
+}
+
+make_family_col = function(metaphlan_out) {
+  df = out %>%
+    rename(clade = "#clade_name") %>%
+    separate(clade, 
+             into = c("before_family", "family_section"), 
+             sep = "\\|f__", 
+             extra = "merge") %>% 
+    separate(family_section, 
+             into = c("family", "after_family"), 
+             sep = "\\|", 
+             extra = "merge") %>%
+    select(-before_family, -after_family) %>%
+    select(family, relative_abundance) %>% 
+    drop_na()
+  
+  return(df)
+}
+
+retrieve_id = function(filename) {
+  id = str_split(str_split(str_split(filename, "G_definer__")[[1]][2], "_L1")[[1]][1], "__E")[[1]][1]
+  return(id)
+}
+  
+retrieve_full_id = function(filename) {
+  id = str_split(str_split(filename, "G_definer__")[[1]][2], ".txt")[[1]][1]
+  return(id)
+} 
+
+## taxa specific filtering ##
+# Function to filter MetaPhlAn output for specific bacterial taxa
+filter_bacterial_taxa = function(metaphlan_out, taxa_of_interest, taxonomy_level = "species", aggregate_duplicates = TRUE) {
+  
+  # Work with the exact column names from your table structure
+  # Header: #clade_name	NCBI_tax_id	relative_abundance	additional_species
+  df = metaphlan_out %>%
+    rename(clade_name = `#clade_name`)
+  
+  # Create a pattern to match bacterial taxa (kingdom level)
+  bacterial_pattern = "k__Bacteria"
+  
+  # Filter for bacterial entries only
+  df_bacteria = df %>%
+    filter(grepl(bacterial_pattern, clade_name, fixed = TRUE))
+  
+  # Create filtering logic based on taxonomy level
+  if (taxonomy_level == "phylum") {
+    # Extract phylum level taxa
+    df_filtered = df_bacteria %>%
+      filter(grepl("\\|p__", clade_name)) %>%
+      mutate(
+        extracted_taxon = str_extract(clade_name, "(?<=\\|p__)[^\\|]+")
+      ) %>%
+      filter(extracted_taxon %in% taxa_of_interest)
+    
+    # If aggregating duplicates, calculate mean abundance for each phylum
+    if (aggregate_duplicates) {
+      df_filtered = df_filtered %>%
+        group_by(extracted_taxon) %>%
+        summarise(
+          relative_abundance = mean(relative_abundance, na.rm = TRUE),
+          clade_name = paste("Phylum:", extracted_taxon, "(mean of", n(), "entries)"),
+          n_entries = n(),
+          .groups = 'drop'
+        )
+    }
+    
+  } else if (taxonomy_level == "class") {
+    # Extract class level taxa
+    df_filtered = df_bacteria %>%
+      filter(grepl("\\|c__", clade_name)) %>%
+      mutate(
+        extracted_taxon = str_extract(clade_name, "(?<=\\|c__)[^\\|]+")
+      ) %>%
+      filter(extracted_taxon %in% taxa_of_interest)
+    
+    # If aggregating duplicates, calculate mean abundance for each class
+    if (aggregate_duplicates) {
+      df_filtered = df_filtered %>%
+        group_by(extracted_taxon) %>%
+        summarise(
+          relative_abundance = mean(relative_abundance, na.rm = TRUE),
+          clade_name = paste("Class:", extracted_taxon, "(mean of", n(), "entries)"),
+          n_entries = n(),
+          .groups = 'drop'
+        )
+    }
+    
+  } else if (taxonomy_level == "order") {
+    # Extract order level taxa
+    df_filtered = df_bacteria %>%
+      filter(grepl("\\|o__", clade_name)) %>%
+      mutate(
+        extracted_taxon = str_extract(clade_name, "(?<=\\|o__)[^\\|]+")
+      ) %>%
+      filter(extracted_taxon %in% taxa_of_interest)
+    
+    # If aggregating duplicates, calculate mean abundance for each order
+    if (aggregate_duplicates) {
+      df_filtered = df_filtered %>%
+        group_by(extracted_taxon) %>%
+        summarise(
+          relative_abundance = mean(relative_abundance, na.rm = TRUE),
+          clade_name = paste("Order:", extracted_taxon, "(mean of", n(), "entries)"),
+          n_entries = n(),
+          .groups = 'drop'
+        )
+    }
+    
+  } else if (taxonomy_level == "family") {
+    # Extract family level taxa
+    df_filtered = df_bacteria %>%
+      filter(grepl("\\|f__", clade_name)) %>%
+      mutate(
+        extracted_taxon = str_extract(clade_name, "(?<=\\|f__)[^\\|]+")
+      ) %>%
+      filter(extracted_taxon %in% taxa_of_interest)
+    
+    # If aggregating duplicates, calculate mean abundance for each family
+    if (aggregate_duplicates) {
+      df_filtered = df_filtered %>%
+        group_by(extracted_taxon) %>%
+        summarise(
+          relative_abundance = mean(relative_abundance, na.rm = TRUE),
+          clade_name = paste("Family:", extracted_taxon, "(mean of", n(), "entries)"),
+          n_entries = n(),
+          .groups = 'drop'
+        )
+    }
+    
+  } else if (taxonomy_level == "genus") {
+    # Extract genus level taxa - include both genus-only and genus+species entries
+    df_filtered = df_bacteria %>%
+      filter(grepl("\\|g__", clade_name)) %>%
+      mutate(
+        extracted_taxon = str_extract(clade_name, "(?<=\\|g__)[^\\|]+")
+      ) %>%
+      filter(extracted_taxon %in% taxa_of_interest)
+    
+    # If aggregating duplicates, calculate mean abundance for each genus
+    if (aggregate_duplicates) {
+      df_filtered = df_filtered %>%
+        group_by(extracted_taxon) %>%
+        summarise(
+          relative_abundance = mean(relative_abundance, na.rm = TRUE),
+          clade_name = paste("Genus:", extracted_taxon, "(mean of", n(), "entries)"),
+          n_entries = n(),
+          .groups = 'drop'
+        )
+    }
+    
+  } else if (taxonomy_level == "species") {
+    # Extract species level taxa (default)
+    df_filtered = df_bacteria %>%
+      filter(grepl("\\|s__", clade_name)) %>%
+      mutate(
+        extracted_taxon = str_extract(clade_name, "(?<=\\|s__)[^\\|]+")
+      ) %>%
+      filter(extracted_taxon %in% taxa_of_interest)
+    
+    # If aggregating duplicates, calculate mean abundance for each species
+    if (aggregate_duplicates) {
+      df_filtered = df_filtered %>%
+        group_by(extracted_taxon) %>%
+        summarise(
+          relative_abundance = mean(relative_abundance, na.rm = TRUE),
+          clade_name = paste("Species:", extracted_taxon, "(mean of", n(), "entries)"),
+          n_entries = n(),
+          .groups = 'drop'
+        )
+    }
+    
+  } else {
+    # If taxonomy level not recognized, search in full clade name
+    pattern = paste(taxa_of_interest, collapse = "|")
+    df_filtered = df_bacteria %>%
+      filter(grepl(pattern, clade_name, ignore.case = TRUE)) %>%
+      mutate(extracted_taxon = "pattern_match")
+    
+    # If aggregating duplicates for pattern matching
+    if (aggregate_duplicates) {
+      df_filtered = df_filtered %>%
+        group_by(extracted_taxon) %>%
+        summarise(
+          relative_abundance = mean(relative_abundance, na.rm = TRUE),
+          clade_name = paste("Pattern match (mean of", n(), "entries)"),
+          n_entries = n(),
+          .groups = 'drop'
+        )
+    }
+  }
+  
+  # Return only the essential columns
+  if ("n_entries" %in% colnames(df_filtered)) {
+    result = df_filtered %>%
+      select(clade_name, relative_abundance, extracted_taxon, n_entries)
+  } else {
+    result = df_filtered %>%
+      select(clade_name, relative_abundance, extracted_taxon)
+  }
+  
+  return(result)
+}
+
+# Simplified function to process filtered MetaPhlAn data
+process_filtered_metaphlan = function(filtered_data, filename) {
+  # Add sample information to the filtered data
+  result = filtered_data %>%
+    mutate(
+      sample = retrieve_id(filename),
+      full_id = retrieve_full_id(filename),
+      folder_id = regmatches(filename, regexpr("E\\d+", filename))
+    ) %>%
+    select(clade_name, relative_abundance, extracted_taxon, sample, full_id, folder_id)
+  
+  return(result)
+}
+
+# Updated input_to_eda function with bacterial taxa filtering
+input_to_eda_filtered = function(shotgun_folder, taxa_of_interest, taxonomy_level = "species", aggregate_duplicates = TRUE) {
+  outputs = list.files(shotgun_folder, pattern = "*.txt", full.names = FALSE)
+  outs = list()
+  
+  for (i in seq(length(outputs))) {
+    table = fread(glue("{shotgun_folder}{outputs[i]}"))
+    
+    # Filter for bacterial taxa of interest
+    filtered_table = filter_bacterial_taxa(table, taxa_of_interest, taxonomy_level, aggregate_duplicates)
+    
+    # Only proceed if we have data after filtering
+    if (nrow(filtered_table) > 0) {
+      processed_table = process_filtered_metaphlan(filtered_table, outputs[i])
+      outs[[i]] = processed_table
+    }
+  }
+  
+  # Remove NULL entries (files with no matching taxa)
+  outs = outs[!sapply(outs, is.null)]
+  
+  if (length(outs) > 0) {
+    final_result = bind_rows(outs)
+    return(final_result)
+  } else {
+    warning("No matching bacterial taxa found in any files.")
+    return(data.frame())
+  }
+}
+
+# Simple function to just filter a single MetaPhlAn table
+filter_metaphlan_table = function(metaphlan_file_path, taxa_of_interest, taxonomy_level = "species", aggregate_duplicates = TRUE) {
+  table = fread(metaphlan_file_path)
+  filtered_result = filter_bacterial_taxa(table, taxa_of_interest, taxonomy_level, aggregate_duplicates)
+  return(filtered_result)
+}
+
+# Example usage:
+# Define your bacterial taxa of interest
+# taxa_of_interest = c("Escherichia_coli", "Bacteroides_fragilis", "Lactobacillus_acidophilus")
+# 
+# # Process files with species-level filtering
+# result = input_to_eda_filtered("../data/shotgun_seq/E200005557/", taxa_of_interest, "species")
+# 
+# # Or filter at genus level
+# genera_of_interest = c("Bifidobacterium", "Bacteroides", "Ruminococcaceae", "Akkermansia", "Lachnospiraceae")
+# result = input_to_eda_filtered("../data/shotgun_seq/E200005557/", genera_of_interest, "genus")
+# result = result %>% distinct(extracted_taxon, .keep_all = TRUE)
+
+
+
+
+
+  
+  
