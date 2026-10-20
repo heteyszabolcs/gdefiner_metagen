@@ -22,7 +22,7 @@ phylo_tree_path = "../results/unifrac/"
 dir.create(result_folder, showWarnings = FALSE, recursive = TRUE)
 
 # ---- data (same as original) ----------------------------------------------
-metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl.tsv")
+metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl_w_nor.tsv")
 feca = fread("../data/feca_annotations.tsv")
 phylo_tree = readRDS(glue("{phylo_tree_path}phylo_tree.Rds"))
 

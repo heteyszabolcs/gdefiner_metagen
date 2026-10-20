@@ -13,7 +13,8 @@ result_folder = "../results/beta_diversity/"
 dir.create(result_folder, showWarnings = FALSE, recursive = TRUE)
 
 # data
-metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl.tsv")
+#metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl.tsv")
+metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl_w_nor.tsv")
 metaphlan = metaphlan %>% filter(!timepoint == "bewkur3extra")
 feca_t = fread("../data/SWE-feca_patients_w_t2.tsv")
 feca = fread("../data/feca_annotations.tsv")
@@ -83,7 +84,8 @@ plot_pcoa <- function(scores_df,
                       p_val,
                       colored_by = sex.meta,
                       group_1 = "Men",
-                      group_2 = "Women") {
+                      group_2 = "Women",
+                      legend_title = "Sex") {
   
   ggplot(scores_df, aes(PCoA1, PCoA2, color = {{colored_by}})) +
     geom_point(size = 3.5, alpha = 1) +
@@ -92,7 +94,7 @@ plot_pcoa <- function(scores_df,
       title = title,
       x = paste0("PCoA1 (", round(var_exp[1], 1), "%)"),
       y = paste0("PCoA2 (", round(var_exp[2], 1), "%)"),
-      color = "Group"
+      color = legend_title
     ) +
     annotate(
       "text",
@@ -111,7 +113,7 @@ plot_pcoa <- function(scores_df,
     )) +
     theme_minimal() +
     theme(
-      plot.title = element_text(face = "bold", size = 20, margin = margin(b = 15)),
+      plot.title = element_text(face = "bold", size = 17, margin = margin(b = 15)),
       axis.text.x = element_text(color = "black", size = 16, margin = margin(t = 5)),
       axis.text.y = element_text(color = "black", size = 16, margin = margin(r = 5)),
       axis.title.x = element_text(color = "black", size = 18, margin = margin(t = 10)),
@@ -128,7 +130,8 @@ plot_dispersion <- function(bray, meta_df, title,
                             feature = sex.meta,
                             group_1 = "Men", 
                             group_2 = "Women",
-                            x_axis_title = "Sex") {
+                            x_axis_title = "Sex",
+                            legend_title = "Sex") {
   
   feature_quo <- rlang::enquo(feature)
   feature_name <- rlang::as_name(feature_quo)
@@ -161,7 +164,7 @@ plot_dispersion <- function(bray, meta_df, title,
       title = title,
       x = x_axis_title,
       y = "Distance to centroid (Bray–Curtis)",
-      fill = "Group"
+      fill = legend_title
     ) +
     scale_fill_manual(
       values = setNames(
@@ -214,7 +217,11 @@ plot_pcoa(
   "PCoA (Bray–Curtis) – Men vs Women (All samples)",
   var_exp_all,
   R2_val = R2_val,
-  p_val = p_val
+  p_val = p_val,
+  colored_by = sex.meta,
+  group_1 = "Men",
+  group_2 = "Women",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -246,7 +253,8 @@ print(glue("Number of Women (all) datapoint: {df_all %>% filter(sex.meta == 'Wom
 plot_dispersion(
   res_all$bray,
   df_all,
-  "Beta dispersion – Men vs Women (All samples)"
+  "Beta dispersion – Men vs Women (All samples)",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -298,7 +306,11 @@ plot_pcoa(
   "PCoA (Bray–Curtis) – Men vs Women at T0",
   var_exp_T0,
   R2_val = R2_val,
-  p_val = p_val
+  p_val = p_val,
+  colored_by = sex.meta,
+  group_1 = "Men",
+  group_2 = "Women",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -330,7 +342,8 @@ print(glue("Number of Women (T0) datapoint: {df_T0 %>% filter(sex.meta == 'Women
 plot_dispersion(
   res_T0$bray,
   df_T0,
-  "Beta dispersion – Men vs Women at T0"
+  "Beta dispersion – Men vs Women at T0",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -386,7 +399,11 @@ plot_pcoa(
   "PCoA (Bray–Curtis) – Men vs Women at T0 (Toxicity)",
   var_exp_T0_tox,
   R2_val = R2_val,
-  p_val = p_val
+  p_val = p_val,
+  colored_by = sex.meta,
+  group_1 = "Men",
+  group_2 = "Women",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -418,7 +435,8 @@ print(glue("Number of Women (T0, toxicity) datapoint: {df_T0_tox %>% filter(sex.
 plot_dispersion(
   res_T0_tox$bray,
   df_T0_tox,
-  "Beta dispersion – Men vs Women at T0 (Toxicity)"
+  "Beta dispersion – Men vs Women at T0 (Toxicity)",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -470,7 +488,11 @@ plot_pcoa(
   "PCoA (Bray–Curtis) – Men vs Women at T2",
   var_exp_T2,
   R2_val = R2_val,
-  p_val = p_val
+  p_val = p_val,
+  colored_by = sex.meta,
+  group_1 = "Men",
+  group_2 = "Women",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -502,7 +524,8 @@ print(glue("Number of Women (T2, toxicity) datapoint: {df_T2 %>% filter(sex.meta
 plot_dispersion(
   res_T2$bray,
   df_T2,
-  "Beta dispersion – Men vs Women at T2"
+  "Beta dispersion – Men vs Women at T2",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -558,7 +581,11 @@ plot_pcoa(
   "PCoA (Bray–Curtis) – Men vs Women at T2 (Toxicity)",
   var_exp_T2_tox,
   R2_val = R2_val,
-  p_val = p_val
+  p_val = p_val,
+  colored_by = sex.meta,
+  group_1 = "Men",
+  group_2 = "Women",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -590,7 +617,8 @@ print(glue("Number of Women (T2, toxicity) datapoint: {df_T2_tox %>% filter(sex.
 plot_dispersion(
   res_T2_tox$bray,
   df_T2_tox,
-  "Beta dispersion – Men vs Women at T2 (Toxicity)"
+  "Beta dispersion – Men vs Women at T2 (Toxicity)",
+  legend_title = "Sex"
 )
 
 # Export as PDF
@@ -625,14 +653,7 @@ df_tox <- meta_merged %>%
 res_tox <- compute_bray_pcoa(df_tox)
 
 scores_tox <- res_tox$scores %>%
-  left_join(df_tox %>% dplyr::select(sample, toxicity.meta), by = "sample") %>% 
-  dplyr::mutate(
-    toxicity.meta = dplyr::case_when(
-      toxicity.meta == "yes" ~ "with-toxicity",
-      toxicity.meta == "no"  ~ "without-toxicity",
-      TRUE ~ toxicity.meta
-    )
-  )
+  left_join(df_tox %>% dplyr::select(sample, toxicity.meta), by = "sample")
 
 var_exp_tox <- res_tox$eig / sum(res_tox$eig) * 100
 
@@ -653,8 +674,9 @@ plot_pcoa(
   R2_val = R2_val,
   p_val = p_val,
   colored_by = toxicity.meta,
-  group_1 = "with-toxicity",
-  group_2 = "without-toxicity"
+  group_1 = "yes",
+  group_2 = "no",
+  legend_title = "Toxicity"
 )
 
 # Export as PDF
@@ -685,7 +707,8 @@ plot_dispersion(
   feature = toxicity.meta,
   group_1 = "yes",
   group_2 = "no",
-  x_axis_title = "Toxicity status"
+  x_axis_title = "Toxicity status",
+  legend_title = "Toxicity"
 )
 
 # Export as PDF
@@ -795,7 +818,7 @@ ggplot(beta_df_T0_sextox, aes(x = toxicity.feca, y = distance, fill = sex_tox)) 
     title = "Bray–Curtis centroid distances by toxicity within sex",
     x = "Toxicity",
     y = "Distance to centroid (Bray–Curtis)",
-    fill = "Group"
+    fill = "Toxicity"
   ) +
   guides(fill = "none") +
   theme_minimal() +

@@ -15,12 +15,15 @@ library(vegan)
 set.seed(666)
 
 # results folder
-result_folder = "../results/unifrac/pooled_wilcoxon"
-phylo_tree_path = "../results/unifrac/"
+result_folder = "../results/unifrac/pooled_wilcoxon/"
 dir.create(result_folder, showWarnings = FALSE, recursive = TRUE)
+phylo_tree_path = "../results/unifrac/"
+
+pcoa_folder = "../results/unifrac/pcoa_plots/"
+dir.create(pcoa_folder, showWarnings = FALSE, recursive = TRUE)
 
 # data
-metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl.tsv")
+metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl_w_nor.tsv")
 feca = fread("../data/feca_annotations.tsv")
 phylo_tree = readRDS(glue("{phylo_tree_path}phylo_tree.Rds"))
 
@@ -124,7 +127,7 @@ bracket_layer <- function(df, ann) {
        scale_y_continuous(expand = expansion(mult = c(0.05, 0.2))))
 }
 
-bp <- function(df, x, fills, title) {
+bp <- function(df, x, fills, title, legend_title = "Group") {
   lv <- if (x == "sex") c("Men", "Women") else c("no", "yes")
   df[[x]] <- factor(df[[x]], levels = lv)
   tb  <- compare_means(as.formula(paste("distance ~", x)), data = df, method = "wilcox.test")
@@ -133,15 +136,14 @@ bp <- function(df, x, fills, title) {
     geom_boxplot(outlier.shape = NA) +
     geom_jitter(width = 0.15, size = 2.5, alpha = 1, shape = 21, color = "black") +
     bracket_layer(df, ann) +
-    guides(fill = "none") +
-    labs(x = "", y = "Distance to centroid", title = title, fill = "Group") +
+    labs(x = "", y = "Distance to centroid", title = title, fill = legend_title) +
     scale_fill_manual(values = fills) +
     theme_ms
 }
 
 save_fig <- function(p, name, w = 10, h = 8) {
-  ggsave(glue("{out_folder}{name}.pdf"), p, width = w, height = h)
-  ggsave(glue("{out_folder}{name}.jpg"), p, width = w, height = h, dpi = 300)
+  ggsave(glue("{result_folder}{name}.pdf"), p, width = w, height = h)
+  ggsave(glue("{result_folder}{name}.jpg"), p, width = w, height = h, dpi = 300)
 }
 
 # ---- p-value table (same test as stat_compare_means: unpaired wilcox.test) --
@@ -169,10 +171,10 @@ for (m in names(dat)) {
   ds_t2  <- ds %>% filter(timepoint == "T2")
   ds_t0t <- ds %>% filter(timepoint == "T0" & toxicity == "yes")
   
-  plt[[paste0(m, "_sex")]]    <- bp(ds,     "sex",      cols_sex, glue("{L} UniFrac dispersion"))
-  plt[[paste0(m, "_t2")]]     <- bp(ds_t2,  "sex",      cols_sex, glue("{L} UniFrac dispersion at T2"))
-  plt[[paste0(m, "_t0tox")]]  <- bp(ds_t0t, "sex",      cols_sex, glue("{L} UniFrac dispersion at T0 with toxicity"))
-  plt[[paste0(m, "_tox")]]    <- bp(d,      "toxicity", cols_tox, glue("{L} UniFrac dispersion at toxicity level"))
+  plt[[paste0(m, "_sex")]]    <- bp(ds,     "sex",      cols_sex, glue("{L} UniFrac dispersion"), legend_title = "Sex")
+  plt[[paste0(m, "_t2")]]     <- bp(ds_t2,  "sex",      cols_sex, glue("{L} UniFrac dispersion at T2"), legend_title = "Sex")
+  plt[[paste0(m, "_t0tox")]]  <- bp(ds_t0t, "sex",      cols_sex, glue("{L} UniFrac dispersion at T0 with toxicity"), legend_title = "Sex")
+  plt[[paste0(m, "_tox")]]    <- bp(d,      "toxicity", cols_tox, glue("{L} UniFrac dispersion at toxicity level"), legend_title = "Toxicity")
   
   add_tab(ds,     "sex",      "all",    m, centroid = "sex")
   add_tab(ds_t2,  "sex",      "T2",     m, centroid = "sex")
@@ -183,6 +185,9 @@ save_fig(plt$w_sex,    "w_unifrac_dist-sex_bp");             save_fig(plt$uw_sex
 save_fig(plt$w_t2,     "w_unifrac_dist_T2-sex_bp");          save_fig(plt$uw_t2,    "uw_unifrac_dist_T2-sex_bp")
 save_fig(plt$w_t0tox,  "w_unifrac_dist_T0_w_tox-sex_bp");    save_fig(plt$uw_t0tox, "uw_unifrac_dist_T0_w_tox-sex_bp")
 save_fig(plt$w_tox,    "w_unifrac_dist-tox_bp");             save_fig(plt$uw_tox,   "uw_unifrac_dist-tox_bp")
+
+fig_tox <- ggarrange(plt$w_tox, plt$uw_tox, ncol = 2, nrow = 1)
+save_fig(fig_tox, "unifrac_dist-tox_bp_combined", w = 18, h = 8)
 
 # ---- sex-tox grouped boxplots (toxicity no vs yes within each sex) ---------
 cols_group <- c("Men_no" = "#deebf7", "Men_yes" = "#9ecae1",
@@ -222,4 +227,178 @@ save_fig(fig_bps, "unifrac_bps")
 # ---- export p-value table ---------------------------------------------------
 wilcox_table <- bind_rows(wtab)
 print(wilcox_table, n = Inf)
-write.csv(wilcox_table, glue("{out_folder}unifrac_wilcoxon_pvalues.csv"), row.names = FALSE)
+write.csv(wilcox_table, glue("{result_folder}unifrac_wilcoxon_pvalues.csv"), row.names = FALSE)
+
+
+# =====================================================================
+# PCoA plots
+# =====================================================================
+
+# Example: weighted UniFrac
+ord_w <- ordinate(ps, method = "PCoA", distance = "wunifrac")
+orduw <- ordinate(ps, method = "PCoA", distance = "unifrac")
+
+# Convert to data.frame for ggplot
+pco_w_df <- data.frame(phyloseq::plot_ordination(ps, ord_w, type="samples")$data)
+pco_uw_df <- data.frame(phyloseq::plot_ordination(ps, orduw, type="samples")$data)
+
+pco_w_df_joined = pco_w_df %>% 
+  rownames_to_column("id") %>% 
+  inner_join(., feca, by = c("id" = "TubeID")) %>% 
+  dplyr::select(Axis.1, Axis.2, sex, toxicity, timepoint) %>% 
+  mutate(sex = case_when(sex == "F" ~ "Women", .default = "Men"))
+
+# Weighted UniFrac distance
+wuf_dist <- phyloseq::distance(ps, method = "wunifrac")
+# Unweighted UniFrac distance
+uwf_dist <- phyloseq::distance(ps, method = "unifrac")
+
+# PERMANOVA (adonis2)
+df_meta <- data.frame(feca_aligned)
+adonis_w <- adonis2(wuf_dist ~ sex, data=df_meta)
+R2_w <- round(adonis_w$R2[1], 2)
+p_w  <- round(adonis_w$`Pr(>F)`[1], 4)
+adonis_uw <- adonis2(uwf_dist ~ sex, data=df_meta)
+R2_uw <- round(adonis_uw$R2[1], 2)
+p_uw  <- round(adonis_uw$`Pr(>F)`[1], 4)
+
+# Plot weighted UniFrac
+ggplot(pco_w_df_joined, aes(x=Axis.1, y=Axis.2, color=sex)) +
+  geom_point(size=3.5, alpha=1) +
+  stat_ellipse(aes(group=toxicity), linetype=2) +
+  scale_color_manual(values = c("Men" = "#9ecae1", "Women" = "#fc9272")) +
+  labs(x="PCoA1", y="PCoA2", title="Weighted UniFrac PCoA", color="Sex") +
+  annotate(
+    "text",
+    x = Inf, y = Inf,
+    label = paste0(
+      "PERMANOVA\n",
+      "R² = ", round(R2_w, 3), "\n",
+      "p = ", signif(p_w, 3)
+    ),
+    hjust = 1.1, vjust = 1.1,
+    size = 7
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face="bold", size = 20, margin = margin(b = 15)),
+    axis.text.x = element_text(color="black", size = 16, margin = margin(t = 5)),
+    axis.text.y = element_text(color="black", size = 16, margin = margin(r = 5)),
+    axis.title.x = element_text(color = "black", size = 18, margin = margin(t = 10)),
+    axis.title.y = element_text(color = "black", size = 18, margin = margin(r = 10)),
+    strip.text = element_text(color="black", size = 16),
+    legend.position = "bottom",
+    legend.title = element_text(color = "black", size = 16),
+    legend.text = element_text(color = "black", size = 14),
+    legend.key.size = unit(12, "pt"),
+    plot.margin = margin(20, 20, 20, 20)
+  )
+
+ggplot(pco_w_df_joined, aes(x=Axis.1, y=Axis.2, color=sex)) +
+  geom_point(size=3.5, alpha=1) +
+  stat_ellipse(aes(group=sex), linetype=2) +
+  scale_color_manual(values = c("Men" = "#9ecae1", "Women" = "#fc9272")) +
+  labs(x="PCoA1", y="PCoA2", title="Weighted UniFrac PCoA", color="Sex") +
+  annotate(
+    "text",
+    x = Inf, y = Inf,
+    label = paste0(
+      "PERMANOVA\n",
+      "R² = ", round(R2_w, 3), "\n",
+      "p = ", signif(p_w, 3)
+    ),
+    hjust = 1.1, vjust = 1.1,
+    size = 7
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face="bold", size = 20, margin = margin(b = 15)),
+    axis.text.x = element_text(color="black", size = 16, margin = margin(t = 5)),
+    axis.text.y = element_text(color="black", size = 16, margin = margin(r = 5)),
+    axis.title.x = element_text(color = "black", size = 18, margin = margin(t = 10)),
+    axis.title.y = element_text(color = "black", size = 18, margin = margin(r = 10)),
+    strip.text = element_text(color="black", size = 16),
+    legend.position = "bottom",
+    legend.title = element_text(color = "black", size = 16),
+    legend.text = element_text(color = "black", size = 14),
+    legend.key.size = unit(12, "pt"),
+    plot.margin = margin(20, 20, 20, 20)
+  )
+
+ggsave(
+  glue(
+    "{pcoa_folder}w_unifrac_pcoa-sex.pdf"
+  ),
+  last_plot(),
+  width = 10,
+  height = 8
+)
+
+# Export as JPEG with 300 dpi
+ggsave(
+  glue(
+    "{pcoa_folder}w_unifrac_pcoa-sex.jpg"
+  ),
+  last_plot(),
+  width = 10,
+  height = 8,
+  dpi = 300
+)
+
+pco_uw_df_joined = pco_uw_df %>% 
+  rownames_to_column("id") %>% 
+  inner_join(., feca, by = c("id" = "TubeID")) %>% 
+  dplyr::select(Axis.1, Axis.2, sex, toxicity, timepoint) %>% 
+  mutate(sex = case_when(sex == "F" ~ "Women", .default = "Men"))
+
+# Plot unweighted UniFrac
+ggplot(pco_uw_df_joined, aes(x=Axis.1, y=Axis.2, color=sex)) +
+  geom_point(size=3.5, alpha=1) +
+  stat_ellipse(aes(group=sex), linetype=2) +
+  scale_color_manual(values = c("Men" = "#9ecae1", "Women" = "#fc9272")) +
+  labs(x="PCoA1", y="PCoA2", title="Unweighted UniFrac PCoA", color="Sex") +
+  annotate(
+    "text",
+    x = Inf, y = Inf,
+    label = paste0(
+      "PERMANOVA\n",
+      "R² = ", round(R2_uw, 3), "\n",
+      "p = ", signif(p_uw, 3)
+    ),
+    hjust = 1.1, vjust = 1.1,
+    size = 7
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face="bold", size = 20, margin = margin(b = 15)),
+    axis.text.x = element_text(color="black", size = 16, margin = margin(t = 5)),
+    axis.text.y = element_text(color="black", size = 16, margin = margin(r = 5)),
+    axis.title.x = element_text(color = "black", size = 18, margin = margin(t = 10)),
+    axis.title.y = element_text(color = "black", size = 18, margin = margin(r = 10)),
+    strip.text = element_text(color="black", size = 16),
+    legend.position = "bottom",
+    legend.title = element_text(color = "black", size = 16),
+    legend.text = element_text(color = "black", size = 14),
+    legend.key.size = unit(12, "pt"),
+    plot.margin = margin(20, 20, 20, 20)
+  )
+
+ggsave(
+  glue(
+    "{pcoa_folder}uw_unifrac_pcoa-sex.pdf"
+  ),
+  last_plot(),
+  width = 10,
+  height = 8
+)
+
+# Export as JPEG with 300 dpi
+ggsave(
+  glue(
+    "{pcoa_folder}uw_unifrac_pcoa-sex.jpg"
+  ),
+  last_plot(),
+  width = 10,
+  height = 8,
+  dpi = 300
+)

@@ -20,7 +20,7 @@ dir.create(result_folder, showWarnings = FALSE, recursive = TRUE)
 
 # Load data ----
 metaphlan <- fread(
-  "../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl.tsv"
+  "../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl_w_nor.tsv"
 )
 metaphlan <- metaphlan %>% filter(!timepoint == "bewkur3extra") %>%
   mutate(sex = case_when(sex == "F" ~ "Women", .default = "Men"))

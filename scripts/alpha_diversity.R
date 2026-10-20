@@ -9,13 +9,14 @@ library(tidyverse)
 library(glue)
 
 # results folder
-result_folder = "../results/shotgun_seq/metaphlan/explorative_analysis/species/alpha_diversity/"
+result_folder = "../results/alpha_diversity/"
+dir.create(result_folder, showWarnings = FALSE, recursive = TRUE)
 
 # data
-metaphlan = fread("../results/shotgun_seq/metaphlan/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl.tsv")
+metaphlan = fread("../data/METAPHLAN_SPECIES_OUTPUT-w_clinical_compl_w_nor.tsv")
 metaphlan = metaphlan %>% filter(!timepoint == "bewkur3extra")
-feca_t = fread("../data/clinical_data/joined/SWE-feca_patients_w_t2.tsv")
-feca = fread("../data/clinical_data/joined/feca_annotations.tsv")
+feca_t = fread("../data/SWE-feca_patients_w_t2.tsv")
+feca = fread("../data/feca_annotations.tsv")
 feca = feca %>% filter(!timepoint == "bewkur3extra")
 
 meta_merged <- metaphlan %>%
@@ -25,6 +26,31 @@ meta_merged <- metaphlan %>%
     suffix = c(".meta", ".feca")
   ) %>% 
   mutate(sex.meta = case_when(sex.meta == "F" ~ "Women", .default = "Men"))
+
+# helpers
+P_LAB <- "p"   # raw (unadjusted) Wilcoxon p-values
+p_label <- function(p) {
+  stars <- as.character(cut(p, c(-Inf, 0.001, 0.01, 0.05, Inf), c("***", "**", "*", "ns")))
+  paste0(P_LAB, ifelse(p < 0.001, " < 0.001", paste0(" = ", signif(p, 2))), " ", stars)
+}
+# `by` = facet column: bracket height is set per facet, because the facets
+# use free y-scales (one bracket per alpha metric)
+bracket_layer <- function(df, ann, value = "distance", by = NULL) {
+  ann <- ann[!is.na(ann$p), ]
+  if (nrow(ann) == 0) return(list())
+  ann$label <- p_label(ann$p)
+  top <- function(v) max(v, na.rm = TRUE) + 0.08 * diff(range(v, na.rm = TRUE))
+  ann$y.position <- if (is.null(by)) {
+    top(df[[value]])
+  } else {
+    vapply(as.character(ann[[by]]),
+           function(k) top(df[[value]][as.character(df[[by]]) == k]), numeric(1))
+  }
+  list(stat_pvalue_manual(ann, label = "label", xmin = "group1", xmax = "group2",
+                          y.position = "y.position", size = 6, tip.length = 0.01),
+       scale_y_continuous(expand = expansion(mult = c(0.05, 0.2))))
+}
+
 
 
 # ------------------------
@@ -74,6 +100,13 @@ plot_alpha <- function(alpha_df, title,
       values_to = "Value"
     )
   
+  # Wilcoxon p-value per alpha metric (same test as before), shown as brackets
+  tb  <- compare_means(as.formula(paste("Value ~", colored_name)),
+                       data = alpha_long %>% filter(is.finite(Value)),
+                       method = "wilcox.test", group.by = "Metric")
+  ann <- data.frame(Metric = as.character(tb$Metric),
+                    group1 = tb$group1, group2 = tb$group2, p = tb$p)
+  
   ggplot(alpha_long, aes(x = {{ colored_by }}, y = Value, fill = {{ colored_by }})) +
     geom_boxplot(outlier.shape = NA, alpha = 1) +
     geom_jitter(
@@ -84,18 +117,13 @@ plot_alpha <- function(alpha_df, title,
       shape = 21,
       color = "black"
     ) +
-    stat_compare_means(
-      comparisons = list(c(group_1, group_2)),
-      method = "wilcox.test",
-      label = "p.signif",
-      label.y = "top"
-    ) +
+    bracket_layer(alpha_long, ann, value = "Value", by = "Metric") +
     facet_wrap(~ Metric, scales = "free_y") +
     labs(
       title = title,
       x = x_axis_title,
       y = "Alpha diversity value",
-      fill = "Group"
+      fill = "Sex"
     ) +
     scale_fill_manual(
       values = setNames(
@@ -105,7 +133,7 @@ plot_alpha <- function(alpha_df, title,
     ) +
     theme_minimal() +
     theme(
-      plot.title = element_text(face = "bold", size = 20, margin = margin(b = 15)),
+      plot.title = element_text(face = "bold", size = 17, margin = margin(b = 15)),
       axis.text.x = element_text(color = "black", size = 16, margin = margin(t = 5)),
       axis.text.y = element_text(color = "black", size = 16, margin = margin(r = 5)),
       axis.title.x = element_text(color = "black", size = 18, margin = margin(t = 10)),
@@ -226,7 +254,7 @@ print(glue("Number of Women (T0) datapoint: {alpha_T0 %>% filter(sex.meta == 'Wo
 
 plot_alpha(
   alpha_T0,
-  title = "Alpha diversity comparison: Men vs Women at Baseline (T0)",
+  title = "Alpha diversity comparison: Men vs Women at T0",
   x_axis_title = "Sex"
 )
 
@@ -273,7 +301,7 @@ print(glue("Number of Women (T0, toxicity) datapoint: {alpha_T0_tox %>% filter(s
 
 plot_alpha(
   alpha_T0_tox,
-  title = "Alpha diversity comparison: Men vs Women at Baseline (T0) with Toxicity",
+  title = "Alpha diversity comparison: Men vs Women at T0 with Toxicity",
   x_axis_title = "Sex"
 )
 
@@ -315,7 +343,7 @@ print(glue("Number of Women (T2) datapoint: {alpha_T2 %>% filter(sex.meta == 'Wo
 
 plot_alpha(
   alpha_T2,
-  title = "Alpha diversity comparison: Men vs Women at Follow-up (T2)",
+  title = "Alpha diversity comparison: Men vs Women at T2",
   x_axis_title = "Sex"
 )
 
@@ -362,7 +390,7 @@ print(glue("Number of Women (T2, toxicity) datapoint: {alpha_T2_tox %>% filter(s
 
 plot_alpha(
   alpha_T2_tox,
-  title = "Alpha diversity comparison: Men vs Women at Follow-up (T2) with Toxicity",
+  title = "Alpha diversity comparison: Men vs Women at T2 with Toxicity",
   x_axis_title = "Sex"
 )
 
