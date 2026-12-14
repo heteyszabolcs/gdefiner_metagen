@@ -321,9 +321,13 @@ meta_t0_tox <- feca %>%
   filter(timepoint == "T0", toxicity == "yes") %>%
   dplyr::select(TubeID, sex, PPI, country, Cortisone, NSAID, Asprin, AB, cancer_type.c, toxicity)
 
+cat("  Independent participants in Analysis 1:", nrow(meta_t0_tox), "\n")
+
 # Prepare abundance matrix
 samples_t0_tox <- meta_t0_tox$TubeID
 abundance_t0_tox <- prepare_abundance_matrix(metaphlan, samples_t0_tox)
+
+cat("  Tested taxa in Analysis 1:", nrow(abundance_t0_tox), "\n")
 
 # Run ALDEx2
 aldex_t0_tox <- run_aldex2_with_covariates(
@@ -396,9 +400,13 @@ meta_t0_all <- feca %>%
   filter(timepoint == "T0") %>%
   dplyr::select(TubeID, sex, PPI, country, Cortisone, NSAID, Asprin, AB, cancer_type.c, toxicity)
 
+cat("  Independent participants in Analysis 2:", nrow(meta_t0_all), "\n")
+
 # Prepare abundance matrix
 samples_t0_all <- meta_t0_all$TubeID
 abundance_t0_all <- prepare_abundance_matrix(metaphlan, samples_t0_all)
+
+cat("  Tested taxa in Analysis 2:", nrow(abundance_t0_all), "\n")
 
 # Run ALDEx2
 aldex_t0_all <- run_aldex2_with_covariates(
@@ -471,9 +479,13 @@ meta_t2 <- feca %>%
   filter(timepoint == "T2") %>%
   dplyr::select(TubeID, sex, PPI, country, Cortisone, NSAID, Asprin, AB, cancer_type.c, toxicity)
 
+cat("  Independent participants in Analysis 3:", nrow(meta_t2), "\n")
+
 # Prepare abundance matrix
 samples_t2 <- meta_t2$TubeID
 abundance_t2 <- prepare_abundance_matrix(metaphlan, samples_t2)
+
+cat("  Tested taxa in Analysis 3:", nrow(abundance_t2), "\n")
 
 # Run ALDEx2
 aldex_t2 <- run_aldex2_with_covariates(
@@ -546,9 +558,13 @@ meta_males <- feca %>%
   filter(sex == "Men", timepoint %in% c("T0", "T2")) %>%
   dplyr::select(TubeID, patient_code, timepoint, PPI, country, Cortisone, NSAID, Asprin, AB, cancer_type.c, toxicity)
 
+cat("  Independent participants in Analysis 4:", nrow(meta_males), "\n")
+
 # Prepare abundance matrix
 samples_males <- meta_males$TubeID
 abundance_males <- prepare_abundance_matrix(metaphlan, samples_males)
+
+cat("  Tested taxa in Analysis 4:", nrow(abundance_males), "\n")
 
 # Run ALDEx2
 aldex_males <- run_aldex2_with_covariates(
@@ -623,9 +639,13 @@ meta_females <- feca %>%
   filter(sex == "Women", timepoint %in% c("T0", "T2")) %>%
   dplyr::select(TubeID, patient_code, timepoint, PPI, country, Cortisone, NSAID, Asprin, AB, cancer_type.c, toxicity)
 
+cat("  Independent participants in Analysis 5:", nrow(meta_females), "\n")
+
 # Prepare abundance matrix
 samples_females <- meta_females$TubeID
 abundance_females <- prepare_abundance_matrix(metaphlan, samples_females)
+
+cat("  Tested taxa in Analysis 5:", nrow(abundance_females), "\n")
 
 # Run ALDEx2
 aldex_females <- run_aldex2_with_covariates(
@@ -719,9 +739,13 @@ meta_tox <- feca %>%
   dplyr::select(TubeID, patient_code, sex, timepoint, PPI, country, 
                 Cortisone, NSAID, Asprin, AB, cancer_type.c, toxicity)
 
+cat("  Independent participants in Analysis 6:", nrow(meta_tox), "\n")
+
 # Prepare abundance matrix
 samples_tox <- meta_tox$TubeID
 abundance_tox <- prepare_abundance_matrix(metaphlan, samples_tox)
+
+cat("  Tested taxa in Analysis 6:", nrow(abundance_tox), "\n")
 
 # Run ALDEx2
 aldex_tox <- run_aldex2_with_covariates(

@@ -14,6 +14,25 @@ library(vegan)
 
 set.seed(666)
 
+# tree statistics
+# helper function
+tree_stats <- function(tree) {
+  el <- tree$edge.length
+  data.frame(
+    n_tips        = Ntip(tree),
+    n_internal    = Nnode(tree),
+    rooted        = is.rooted(tree),
+    binary        = is.binary(tree),
+    has_edge_len  = !is.null(el),
+    min_len       = if (!is.null(el)) min(el) else NA,
+    median_len    = if (!is.null(el)) median(el) else NA,
+    max_len       = if (!is.null(el)) max(el) else NA,
+    total_len     = if (!is.null(el)) sum(el) else NA,
+    n_unique_len  = if (!is.null(el)) length(unique(el)) else NA,
+    ultrametric   = if (!is.null(el)) is.ultrametric(tree) else NA
+  )
+}
+
 # results folder
 result_folder = "../results/unifrac/pooled_wilcoxon/"
 dir.create(result_folder, showWarnings = FALSE, recursive = TRUE)
@@ -38,8 +57,33 @@ genus_tax <- genus_table %>%
 otu_mat <- genus_tax %>% column_to_rownames("genus") %>% as.matrix()
 
 phylo_tree$tip.label <- sub("^g__", "", phylo_tree$tip.label)
+
+# taxa retained
+in_tree <- rownames(otu_mat) %in% phylo_tree$tip.label
+cat("Genera in profile:", nrow(otu_mat),
+    "\nGenera retained (in tree):", sum(in_tree),
+    "\nGenera dropped:", sum(!in_tree), "\n")
+
+retained <- colSums(otu_mat[in_tree, , drop = FALSE]) / colSums(otu_mat)
+print(summary(retained))      # fraction of each sample's abundance kept
+
+dropped <- data.frame(
+  genus      = rownames(otu_mat)[!in_tree],
+  mean_abund = rowMeans(otu_mat[!in_tree, , drop = FALSE]),
+  prevalence = rowMeans(otu_mat[!in_tree, , drop = FALSE] > 0)
+) %>% arrange(desc(mean_abund))
+head(dropped, 20)
+
+cat("Tips in tree not in profile:", sum(!phylo_tree$tip.label %in% rownames(otu_mat)), "\n")
+tree_stats_full <- tree_stats(phylo_tree)   # tree before pruning
+
 common_tips <- intersect(phylo_tree$tip.label, rownames(otu_mat))
 phylo_tree <- drop.tip(phylo_tree, setdiff(phylo_tree$tip.label, common_tips))
+
+tree_stats(phylo_tree)
+summary(phylo_tree$edge.length)
+
+# OTU matrix
 otu_mat <- otu_mat[phylo_tree$tip.label, , drop = FALSE]
 
 feca_aligned <- feca %>%
@@ -67,7 +111,7 @@ df_meta  <- data.frame(feca_aligned)
 beta_w  <- betadisper(wuf_dist, df_meta$toxicity)
 beta_uw <- betadisper(uwf_dist, df_meta$toxicity)
 
-# NEW: betadisper by SEX (centroids defined by sex), used for the sex comparisons
+# betadisper by SEX (centroids defined by sex), used for the sex comparisons
 sex_f <- factor(ifelse(df_meta$sex == "F", "Women", "Men"), levels = c("Men", "Women"))
 beta_w_sex  <- betadisper(wuf_dist, sex_f)
 beta_uw_sex <- betadisper(uwf_dist, sex_f)
