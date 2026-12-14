@@ -1,6 +1,6 @@
 # G-Definer: Sex differences in the gut microbiome and immune-related toxicity — results from the G-Definer trial
 
-R scripts for analyzing sex differences in the gut microbiome and their association with immune-related toxicity (feca) in the G-Definer trial.
+R scripts for analyzing sex differences in the gut microbiome and their association with immune-related toxicity in the G-Definer trial.
 
 ## Analyses (`scripts/`)
 
