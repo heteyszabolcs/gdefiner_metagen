@@ -1,5 +1,8 @@
 *.pdf
 *.jpg
 *.jpeg
+*.tsv
+*.csv
+*.DC_Store
 
 .Rproj.user
